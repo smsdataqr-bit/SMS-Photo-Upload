@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Upload Your Photo</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      padding: 22px 18px;
+      align-self: flex-start;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .shop-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      color: var(--primary-dark);
+      border: 1px solid #bfdbfe;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .optional {
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Big Touch-Friendly Photo Picker */
+    .photo-picker-box {
+      border: 2px dashed #94a3b8;
+      border-radius: var(--radius);
+      background: #f8fafc;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .photo-picker-box:active {
+      background: #eff6ff;
+      border-color: var(--primary);
+    }
+
+    .picker-icon {
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .picker-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .picker-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* Live Preview */
+    .preview-wrapper {
+      display: none;
+      margin-top: 12px;
+      text-align: center;
+      position: relative;
+    }
+
+    .preview-wrapper img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+    }
+
+    .change-photo-btn {
+      margin-top: 10px;
+      background: #e2e8f0;
+      color: var(--text);
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Submit Button */
+    .btn-submit {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--primary);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-submit:not(:disabled):active {
+      background: var(--primary-dark);
+    }
+
+    /* Loading Overlay / Progress */
+    .loading-box {
+      display: none;
+      text-align: center;
+      padding: 20px 10px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-msg {
+      display: none;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    /* Confirmation Screen */
+    .success-screen {
+      display: none;
+      text-align: center;
+      padding: 24px 10px;
+    }
+
+    .check-circle {
+      width: 68px;
+      height: 68px;
+      background: #dcfce7;
+      color: var(--success);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      margin: 0 auto 16px;
+    }
+
+    .success-screen h2 {
+      font-size: 1.45rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .success-screen p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .file-ref {
+      background: #f1f5f9;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: var(--text);
+      word-break: break-all;
+      margin-bottom: 20px;
+    }
+
+    .btn-another {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- MAIN UPLOAD FORM VIEW -->
+    <div id="formView">
+      <div class="header">
+        <h1>Send Photo for Printing</h1>
+        <p>Select your photo below to start your custom order</p>
+        <div id="shopBadgeContainer" style="display: none;">
+          <span class="shop-badge">📍 Stall / Shop: <span id="shopBadgeText"></span></span>
+        </div>
+      </div>
+
+      <form id="uploadForm">
+        <!-- Manual Shop Field (shown only if ?shop= is absent) -->
+        <div class="form-group" id="manualShopGroup">
+          <label for="shopInput">Shop / Stall Name <span class="optional">(optional)</span></label>
+          <input type="text" id="shopInput" placeholder="e.g., Stall 4 or Main Counter" autocomplete="off" />
+        </div>
+
+        <!-- Customer Name / Token -->
+        <div class="form-group">
+          <label for="customerToken">Your Name or Token / Slip No. <span class="optional">(optional)</span></label>
+          <input type="text" id="customerToken" placeholder="e.g., Token 14 or Aarav" autocomplete="off" />
+        </div>
+
+        <!-- Product Note -->
+        <div class="form-group">
+          <label for="productNote">Product Type <span class="optional">(tap or type)</span></label>
+          <input type="text" id="productNote" placeholder="e.g., Keychain, Round Magnet..." autocomplete="off" />
+          <div class="quick-pills" id="productPills">
+            <span class="pill" data-val="Keychain">Keychain</span>
+            <span class="pill" data-val="Round Magnet">Round Magnet</span>
+            <span class="pill" data-val="Square Magnet">Square Magnet</span>
+            <span class="pill" data-val="Photo Frame">Photo Frame</span>
+          </div>
+        </div>
+
+        <!-- Photo Selection -->
+        <div class="form-group">
+          <label>Select Photo *</label>
+          <div class="photo-picker-box" id="pickerBox">
+            <span class="picker-icon">📷</span>
+            <div class="picker-title">Tap to Choose Photo or Camera</div>
+            <div class="picker-sub">Supports JPG, PNG, HEIC from Gallery or Camera</div>
+          </div>
+          <input type="file" id="photoInput" accept="image/*" />
+
+          <div class="preview-wrapper" id="previewWrapper">
+            <img id="imagePreview" alt="Selected photo preview" />
+            <br />
+            <button type="button" class="change-photo-btn" id="changePhotoBtn">Choose Different Photo</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn" disabled>Upload Photo</button>
+        <div class="error-msg" id="errorMsg"></div>
+      </form>
+
+      <div class="loading-box" id="loadingBox">
+        <div class="spinner"></div>
+        <p style="font-weight: 600; font-size: 1.05rem;">Uploading your photo...</p>
+        <p style="color: var(--muted); font-size: 0.88rem; margin-top: 4px;">Please keep this screen open for a moment.</p>
+      </div>
+    </div>
+
+    <!-- CONFIRMATION VIEW -->
+    <div class="success-screen" id="successView">
+      <div class="check-circle">✓</div>
+      <h2>Photo Received!</h2>
+      <p>Your photo has been safely sent to the counter. Please show your token or name at the stall.</p>
+      <div class="file-ref">
+        <strong>Saved Reference:</strong><br />
+        <span id="savedFileName"></span>
+      </div>
+      <button type="button" class="btn-another" id="uploadAnotherBtn">Upload Another Photo</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * CONFIGURATION: Paste your deployed Google Apps Script Web App URL below
+     */
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxBZN129yUvb3MfDeDXH2cVB2WiFZI6nxQHYtqNC6OFPTWr3EANaj5MSSLmu_YWqAGQBQ/exec';
+
+    // DOM Elements
+    const urlParams = new URLSearchParams(window.location.search);
+    const shopParam = urlParams.get('shop');
+
+    const shopBadgeContainer = document.getElementById('shopBadgeContainer');
+    const shopBadgeText = document.getElementById('shopBadgeText');
+    const manualShopGroup = document.getElementById('manualShopGroup');
+    const shopInput = document.getElementById('shopInput');
+    const customerTokenInput = document.getElementById('customerToken');
+    const productNoteInput = document.getElementById('productNote');
+    const pills = document.querySelectorAll('.pill');
+
+    const pickerBox = document.getElementById('pickerBox');
+    const photoInput = document.getElementById('photoInput');
+    const previewWrapper = document.getElementById('previewWrapper');
+    const imagePreview = document.getElementById('imagePreview');
+    const changePhotoBtn = document.getElementById('changePhotoBtn');
+
+    const uploadForm = document.getElementById('uploadForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingBox = document.getElementById('loadingBox');
+    const errorMsg = document.getElementById('errorMsg');
+
+    const formView = document.getElementById('formView');
+    const successView = document.getElementById('successView');
+    const savedFileNameEl = document.getElementById('savedFileName');
+    const uploadAnotherBtn = document.getElementById('uploadAnotherBtn');
+
+    let selectedFile = null;
+
+    // 1. Handle ?shop= URL parameter
+    if (shopParam && shopParam.trim() !== '') {
+      const cleanShop = shopParam.trim();
+      shopBadgeText.textContent = cleanShop;
+      shopBadgeContainer.style.display = 'block';
+      manualShopGroup.style.display = 'none';
+      shopInput.value = cleanShop;
+    }
+
+    // 2. Quick Product Pills logic
+    pills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        pills.forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        productNoteInput.value = pill.getAttribute('data-val');
+      });
+    });
+
+    productNoteInput.addEventListener('input', () => {
+      pills.forEach(p => {
+        p.classList.toggle('active', p.getAttribute('data-val').toLowerCase() === productNoteInput.value.trim().toLowerCase());
+      });
+    });
+
+    // 3. Trigger File Input
+    pickerBox.addEventListener('click', () => photoInput.click());
+    changePhotoBtn.addEventListener('click', () => photoInput.click());
+
+    // 4. Live Image Preview
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showError('Please select a valid image file.');
+        return;
+      }
+
+      selectedFile = file;
+      hideError();
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        imagePreview.src = event.target.result;
+        pickerBox.style.display = 'none';
+        previewWrapper.style.display = 'block';
+        submitBtn.disabled = false;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // 5. Handle Upload Submit
+    uploadForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedFile) return;
+
+      if (APPS_SCRIPT_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL_HERE' || !APPS_SCRIPT_URL.startsWith('https://')) {
+        showError('Setup incomplete: Please add your Google Apps Script Web App URL in upload.html.');
+        return;
+      }
+
+      hideError();
+      uploadForm.style.display = 'none';
+      loadingBox.style.display = 'block';
+
+      try {
+        const base64Data = await fileToBase64(selectedFile);
+
+        const payload = {
+          shop: shopInput.value.trim(),
+          customerToken: customerTokenInput.value.trim(),
+          productNote: productNoteInput.value.trim(),
+          originalName: selectedFile.name,
+          mimeType: selectedFile.type || 'image/jpeg',
+          imageBase64: base64Data
+        };
+
+        // Send as text/plain to prevent CORS preflight issues with Google Apps Script
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (result.status === 'success') {
+          savedFileNameEl.textContent = result.fileName;
+          loadingBox.style.display = 'none';
+          formView.style.display = 'none';
+          successView.style.display = 'block';
+        } else {
+          throw new Error(result.message || 'Server returned an error.');
+        }
+
+      } catch (err) {
+        loadingBox.style.display = 'none';
+        uploadForm.style.display = 'block';
+        showError('Upload failed: ' + err.message + '. Please try again.');
+      }
+    });
+
+    // 6. Reset for Another Upload
+    uploadAnotherBtn.addEventListener('click', () => {
+      selectedFile = null;
+      photoInput.value = '';
+      imagePreview.src = '';
+      previewWrapper.style.display = 'none';
+      pickerBox.style.display = 'block';
+      submitBtn.disabled = true;
+      hideError();
+
+      successView.style.display = 'none';
+      formView.style.display = 'block';
+      uploadForm.style.display = 'block';
+    });
+
+    // Helper: Convert File to raw Base64 string (without data:image/... prefix)
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          const base64 = dataUrl.split(',')[1];
+          resolve(base64);
+        };
+        reader.onerror = (error) => reject(error);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorMsg.style.display = 'block';
+    }
+
+    function hideError() {
+      errorMsg.style.display = 'none';
+      errorMsg.textContent = '';
+    }
+  </script>
+</body>
+</html>
