@@ -92,6 +92,8 @@
     }
 
     input[type="text"],
+    input[type="tel"],
+    textarea,
     select {
       width: 100%;
       padding: 13px 14px;
@@ -103,35 +105,23 @@
       transition: border-color 0.2s;
     }
 
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.4;
+    }
+
     input[type="text"]:focus,
+    input[type="tel"]:focus,
+    textarea:focus,
     select:focus {
       outline: none;
       border-color: var(--primary);
     }
 
-    .quick-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+    .custom-product-wrap {
+      display: none;
       margin-top: 8px;
-    }
-
-    .pill {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.84rem;
-      font-weight: 500;
-      cursor: pointer;
-      color: var(--text);
-      user-select: none;
-    }
-
-    .pill.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
     }
 
     /* Big Touch-Friendly Photo Picker */
@@ -321,7 +311,7 @@
     <div id="formView">
       <div class="header">
         <h1>Send Photo for Printing</h1>
-        <p>Select your photo below to start your custom order</p>
+        <p>Enter your name and select your photo below</p>
         <div id="shopBadgeContainer" style="display: none;">
           <span class="shop-badge">📍 Stall / Shop: <span id="shopBadgeText"></span></span>
         </div>
@@ -334,22 +324,44 @@
           <input type="text" id="shopInput" placeholder="e.g., Stall 4 or Main Counter" autocomplete="off" />
         </div>
 
-        <!-- Customer Name / Token -->
+        <!-- Customer Name (Required) -->
         <div class="form-group">
-          <label for="customerToken">Your Name or Token / Slip No. <span class="optional">(optional)</span></label>
-          <input type="text" id="customerToken" placeholder="e.g., Token 14 or Aarav" autocomplete="off" />
+          <label for="customerName">Customer Name *</label>
+          <input type="text" id="customerName" placeholder="e.g., Aarav Kumar" autocomplete="name" required />
         </div>
 
-        <!-- Product Note -->
+        <!-- Token / Slip No. (Optional) -->
         <div class="form-group">
-          <label for="productNote">Product Type <span class="optional">(tap or type)</span></label>
-          <input type="text" id="productNote" placeholder="e.g., Keychain, Round Magnet..." autocomplete="off" />
-          <div class="quick-pills" id="productPills">
-            <span class="pill" data-val="Keychain">Keychain</span>
-            <span class="pill" data-val="Round Magnet">Round Magnet</span>
-            <span class="pill" data-val="Square Magnet">Square Magnet</span>
-            <span class="pill" data-val="Photo Frame">Photo Frame</span>
+          <label for="tokenNumber">Token / Slip No. <span class="optional">(optional)</span></label>
+          <input type="text" id="tokenNumber" placeholder="e.g., Token 14" autocomplete="off" />
+        </div>
+
+        <!-- Customer Phone Number (Optional) -->
+        <div class="form-group">
+          <label for="phoneNumber">Phone Number <span class="optional">(optional)</span></label>
+          <input type="tel" id="phoneNumber" placeholder="e.g., 9876543210" inputmode="tel" autocomplete="tel" />
+        </div>
+
+        <!-- Product Type Dropdown -->
+        <div class="form-group">
+          <label for="productSelect">Product Type</label>
+          <select id="productSelect">
+            <option value="" selected>-- Select Product Type --</option>
+            <option value="Keychain">Keychain</option>
+            <option value="Round Magnet">Round Magnet</option>
+            <option value="Square Magnet">Square Magnet</option>
+            <option value="Photo Frame">Photo Frame</option>
+            <option value="Other">Other</option>
+          </select>
+          <div class="custom-product-wrap" id="customProductWrap">
+            <input type="text" id="customProductInput" placeholder="Type custom product name" autocomplete="off" />
           </div>
+        </div>
+
+        <!-- Remarks -->
+        <div class="form-group">
+          <label for="remarksInput">Remarks <span class="optional">(optional)</span></label>
+          <textarea id="remarksInput" placeholder="e.g., Crop close to face, add border, glossy finish..."></textarea>
         </div>
 
         <!-- Photo Selection -->
@@ -384,7 +396,7 @@
     <div class="success-screen" id="successView">
       <div class="check-circle">✓</div>
       <h2>Photo Received!</h2>
-      <p>Your photo has been safely sent to the counter. Please show your token or name at the stall.</p>
+      <p>Your photo has been safely sent to the counter. Please share your name at the stall.</p>
       <div class="file-ref">
         <strong>Saved Reference:</strong><br />
         <span id="savedFileName"></span>
@@ -397,7 +409,7 @@
     /**
      * CONFIGURATION: Paste your deployed Google Apps Script Web App URL below
      */
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxBZN129yUvb3MfDeDXH2cVB2WiFZI6nxQHYtqNC6OFPTWr3EANaj5MSSLmu_YWqAGQBQ/exec';
+    const APPS_SCRIPT_URL = 'YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
 
     // DOM Elements
     const urlParams = new URLSearchParams(window.location.search);
@@ -407,9 +419,13 @@
     const shopBadgeText = document.getElementById('shopBadgeText');
     const manualShopGroup = document.getElementById('manualShopGroup');
     const shopInput = document.getElementById('shopInput');
-    const customerTokenInput = document.getElementById('customerToken');
-    const productNoteInput = document.getElementById('productNote');
-    const pills = document.querySelectorAll('.pill');
+    const customerNameInput = document.getElementById('customerName');
+    const tokenNumberInput = document.getElementById('tokenNumber');
+    const phoneNumberInput = document.getElementById('phoneNumber');
+    const productSelect = document.getElementById('productSelect');
+    const customProductWrap = document.getElementById('customProductWrap');
+    const customProductInput = document.getElementById('customProductInput');
+    const remarksInput = document.getElementById('remarksInput');
 
     const pickerBox = document.getElementById('pickerBox');
     const photoInput = document.getElementById('photoInput');
@@ -438,20 +454,23 @@
       shopInput.value = cleanShop;
     }
 
-    // 2. Quick Product Pills logic
-    pills.forEach(pill => {
-      pill.addEventListener('click', () => {
-        pills.forEach(p => p.classList.remove('active'));
-        pill.classList.add('active');
-        productNoteInput.value = pill.getAttribute('data-val');
-      });
+    // 2. Show custom text box if "Other" is chosen in Product Type dropdown
+    productSelect.addEventListener('change', () => {
+      if (productSelect.value === 'Other') {
+        customProductWrap.style.display = 'block';
+        customProductInput.focus();
+      } else {
+        customProductWrap.style.display = 'none';
+        customProductInput.value = '';
+      }
     });
 
-    productNoteInput.addEventListener('input', () => {
-      pills.forEach(p => {
-        p.classList.toggle('active', p.getAttribute('data-val').toLowerCase() === productNoteInput.value.trim().toLowerCase());
-      });
-    });
+    function getSelectedProduct() {
+      if (productSelect.value === 'Other') {
+        return customProductInput.value.trim() || 'Other';
+      }
+      return productSelect.value.trim();
+    }
 
     // 3. Trigger File Input
     pickerBox.addEventListener('click', () => photoInput.click());
@@ -483,10 +502,20 @@
     // 5. Handle Upload Submit
     uploadForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!selectedFile) return;
+      if (!selectedFile) {
+        showError('Please select a photo before uploading.');
+        return;
+      }
+
+      const customerName = customerNameInput.value.trim();
+      if (!customerName) {
+        showError('Customer Name is required.');
+        customerNameInput.focus();
+        return;
+      }
 
       if (APPS_SCRIPT_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL_HERE' || !APPS_SCRIPT_URL.startsWith('https://')) {
-        showError('Setup incomplete: Please add your Google Apps Script Web App URL in upload.html.');
+        showError('Setup incomplete: Please add your Google Apps Script Web App URL in your HTML file.');
         return;
       }
 
@@ -496,11 +525,17 @@
 
       try {
         const base64Data = await fileToBase64(selectedFile);
+        const tokenVal = tokenNumberInput.value.trim();
+        const combinedCustomerTag = tokenVal ? `${tokenVal}_${customerName}` : customerName;
 
         const payload = {
           shop: shopInput.value.trim(),
-          customerToken: customerTokenInput.value.trim(),
-          productNote: productNoteInput.value.trim(),
+          customerName: customerName,
+          tokenNumber: tokenVal,
+          customerToken: combinedCustomerTag,
+          phoneNumber: phoneNumberInput.value.trim(),
+          productNote: getSelectedProduct(),
+          remarks: remarksInput.value.trim(),
           originalName: selectedFile.name,
           mimeType: selectedFile.type || 'image/jpeg',
           imageBase64: base64Data
@@ -541,6 +576,13 @@
       previewWrapper.style.display = 'none';
       pickerBox.style.display = 'block';
       submitBtn.disabled = true;
+      customerNameInput.value = '';
+      tokenNumberInput.value = '';
+      phoneNumberInput.value = '';
+      productSelect.value = '';
+      customProductWrap.style.display = 'none';
+      customProductInput.value = '';
+      remarksInput.value = '';
       hideError();
 
       successView.style.display = 'none';
